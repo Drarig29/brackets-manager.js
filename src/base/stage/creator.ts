@@ -135,6 +135,10 @@ export class StageCreator {
             ordered = ordering[method](slots);
         }
 
+        // With only a final there are no semi-final losers to play for third place.
+        if (ordered.length === 2 && this.stage.settings)
+            this.stage.settings.consolationFinal = false;
+
         const stage = await this.createStage();
 
         const { losers } = await this.createStandardBracket(stage.id, 1, ordered);

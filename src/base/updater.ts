@@ -347,7 +347,7 @@ export class BaseUpdater extends BaseGetter {
         if (matchLocation === 'single_bracket') {
             // Going into consolation final (single elimination)
             setNextOpponent(nextMatches[1], nextSide, match, winnerSide && helpers.getOtherSide(winnerSide));
-            await this.applyMatchUpdate(nextMatches[1]);
+            await this.propagateByeWinners(nextMatches[1]);
         } else if (matchLocation === 'winner_bracket') {
             // Going into loser bracket match (double elimination)
             const nextSideIntoLB = helpers.getNextSideLoserBracket(match.number, nextMatches[1], roundNumber);

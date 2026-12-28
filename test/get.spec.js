@@ -97,6 +97,60 @@ describe('Get final standings', () => {
         storage.reset();
     });
 
+    for (const type of ['single_elimination', 'double_elimination']) {
+        it(`should rank the only match in a two-player ${type} stage`, async () => {
+            await manager.create.stage({
+                name: 'Example',
+                tournamentId: 0,
+                type,
+                seeding: ['A', 'B'],
+                settings: { consolationFinal: true },
+            });
+
+            assert.lengthOf(await storage.select('match'), 1);
+            await manager.update.match({ id: 0, opponent2: { result: 'win' } });
+            assert.deepEqual(await manager.get.finalStandings(0), [
+                { id: 1, name: 'B', rank: 1 },
+                { id: 0, name: 'A', rank: 2 },
+            ]);
+        });
+    }
+
+    it('should advance the only consolation finalist past a BYE', async () => {
+        await manager.create.stage({
+            name: 'Example',
+            tournamentId: 0,
+            type: 'single_elimination',
+            seeding: ['A', 'B', 'C', null],
+            settings: { consolationFinal: true },
+        });
+
+        await manager.update.match({ id: 1, opponent1: { result: 'win' } });
+        await manager.update.match({ id: 2, opponent1: { result: 'win' } });
+        assert.deepEqual(await manager.get.finalStandings(0), [
+            { id: 0, name: 'A', rank: 1 },
+            { id: 1, name: 'B', rank: 2 },
+            { id: 2, name: 'C', rank: 3 },
+        ]);
+        assert.strictEqual((await storage.select('match', 3)).opponent2.result, 'win');
+    });
+
+    it('should not rank BYEs when neither semi-final has a loser', async () => {
+        await manager.create.stage({
+            name: 'Example',
+            tournamentId: 0,
+            type: 'single_elimination',
+            seeding: ['A', 'B', null, null],
+            settings: { consolationFinal: true },
+        });
+
+        await manager.update.match({ id: 2, opponent1: { result: 'win' } });
+        assert.deepEqual(await manager.get.finalStandings(0), [
+            { id: 0, name: 'A', rank: 1 },
+            { id: 1, name: 'B', rank: 2 },
+        ]);
+    });
+
     it('should get the final standings for a single elimination stage with consolation final', async () => {
         await manager.create.stage({
             name: 'Example',
