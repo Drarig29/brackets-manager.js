@@ -299,6 +299,9 @@ export class Get extends BaseGetter {
                 if (roundRobinOptions)
                     throw Error('Round-robin options are not supported for elimination stages.');
 
+                if (stage.settings.size === 2)
+                    return this.singleEliminationStandings(stage);
+
                 return this.doubleEliminationStandings(stage);
             }
             default:
@@ -405,9 +408,13 @@ export class Get extends BaseGetter {
         const losers = helpers.getLosers(participants, matches.filter(match => match.group_id === singleBracket.id));
         grouped.push(...losers.reverse().filter(group => group.length > 0));
 
-        if (stage.settings?.consolationFinal) {
+        if (stage.settings?.consolationFinal && stage.settings.size !== 2) {
             const consolationFinal = matches.filter(match => match.group_id === finalGroup.id).pop();
             if (!consolationFinal) throw Error('Consolation final not found.');
+
+            // The semi-final losers already contain the only possible third-place finisher.
+            if (helpers.isMatchByeCompleted(consolationFinal))
+                return helpers.makeFinalStandings(grouped);
 
             const consolationFinalDoubleForfeitParticipants = getDoubleForfeitParticipants(participants, consolationFinal);
             const consolationFinalGroups = consolationFinalDoubleForfeitParticipants ? [consolationFinalDoubleForfeitParticipants] : [
